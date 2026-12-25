@@ -11,7 +11,11 @@ func jwt(withBody body: [String: Any]) -> JWT {
             .replacingOccurrences(of: "=", with: "")
         jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.\(base64).SIGNATURE"
     } catch _ {
+        #if canImport(Darwin)
         NSException(name: NSExceptionName.invalidArgumentException, reason: "Failed to build jwt", userInfo: nil).raise()
+        #else
+            fatalError("Failed to build jwt")
+        #endif
     }
     return try! decode(jwt: jwt)
 }

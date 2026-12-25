@@ -1,216 +1,52 @@
-![JWTDecode.swift](https://cdn.auth0.com/website/sdks/banners/jwtdecode-swift-banner.png)
+# auth0-JWTDecode.swift
 
-![Version](https://img.shields.io/github/v/release/auth0/JWTDecode.swift?style=flat)
-![Build Status](https://img.shields.io/github/actions/workflow/status/auth0/JWTDecode.swift/main.yml?style=flat)
-[![Coverage Status](https://img.shields.io/codecov/c/github/auth0/JWTDecode.swift/master.svg?style=flat)](https://codecov.io/github/auth0/JWTDecode.swift)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/auth0/JWTDecode.swift)
-![License](https://img.shields.io/github/license/auth0/JWTDecode.swift.svg?style=flat)
+Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
 
-📚 [**Documentation**](#documentation) • 🚀 [**Getting Started**](#getting-started) • 📃 [**Support Policy**](#support-policy) • 💬 [**Feedback**](#feedback)
+A fork of `auth0/JWTDecode.swift`. Not affiliated with `auth0`.
 
-**This library doesn't validate the JWT. Any well-formed JWT can be decoded from Base64URL.**
+The API of [JWTDecode.swift](https://github.com/auth0/JWTDecode.swift) 4.1.0, over rule.codes' readers of base64url and JSON.
 
-> [!IMPORTANT]
-> **CocoaPods support has effectively stopped.** New releases of JWTDecode.swift are no longer published to CocoaPods and are available only through [Swift Package Manager](#swift-package-manager) and [Carthage](#carthage).
+It is in preparation: the test that gives it and the original the same input is not written yet, and the original's tests are not yet checked against it on each push.
 
-Migrating from v3? Check the [Migration Guide](V4_MIGRATION_GUIDE.md).
+As with the original, a token is decoded and not verified: nothing here checks its signature.
 
-## Documentation
-
-- [**API Documentation**](https://auth0.github.io/JWTDecode.swift/documentation/jwtdecode) - documentation auto-generated from the code comments that explains all the available features.
-  + [JWT](https://auth0.github.io/JWTDecode.swift/documentation/jwtdecode/jwt)
-  + [Claim](https://auth0.github.io/JWTDecode.swift/documentation/jwtdecode/claim)
-  + [JWTDecodeError](https://auth0.github.io/JWTDecode.swift/documentation/jwtdecode/jwtdecodeerror)
-- [**Auth0 Documentation**](https://auth0.com/docs) - explore our docs site and learn more about Auth0.
-
-> [!IMPORTANT]
-> Check the [Support Policy](#support-policy) to learn when dropping Xcode, Swift, and platform versions will not be considered a **breaking change**.
-
-## Getting Started
-
-### Requirements
-
-- iOS 17.0+ / macOS 14.0+ / tvOS 17.0+ / watchOS 10.0+ / visionOS 1.0+
-- Xcode 27.x
-- Swift 6.0+
-
-### Installation
-
-#### Swift Package Manager
-
-Open the following menu item in Xcode:
-
-**File > Add Packages...**
-
-In the **Search or Enter Package URL** search box enter this URL: 
-
-```text
-https://github.com/auth0/JWTDecode.swift
-```
-
-Then, select the dependency rule and press **Add Package**.
-
-#### Carthage
-
-Add the following line to your `Cartfile`:
-
-```text
-github "auth0/JWTDecode.swift" ~> 4.1
-```
-
-Then, run `carthage bootstrap --use-xcframeworks`.
-
-### Usage
-
-**See all the available features in the [API documentation ↗](https://auth0.github.io/JWTDecode.swift/documentation/jwtdecode)**
-
-> [!NOTE]
-> JWTDecode.swift is fully compatible with Swift 6's concurrency features. All public types conform to `Sendable` for safe usage across concurrency boundaries.
-
-1. Import the framework
+| JWTDecode.swift's part | What gives it here |
+|---|---|
+| Base64url | [ietf-rfc-4648](https://github.com/rule-codes/ietf-rfc-4648) |
+| The JSON of header and claims | [ietf-rfc-8259](https://github.com/rule-codes/ietf-rfc-8259), turned into Foundation's values |
+| `JWT`, `Claim`, `JWTDecodeError` | JWTDecode.swift's code |
 
 ```swift
-import JWTDecode
+// The original
+.package(url: "https://github.com/auth0/JWTDecode.swift", from: "4.1.0")
+.product(name: "JWTDecode", package: "JWTDecode.swift")
+
+// This fork
+.package(url: "https://github.com/rule-forks/auth0-JWTDecode.swift", branch: "main")
+.product(name: "JWTDecode", package: "auth0-JWTDecode.swift")
 ```
 
-2. Decode the token
+On Apple platforms the manifest also declares at least version 27 for each platform it builds for, because this package does:
 
 ```swift
-let jwt = try decode(jwt: token)    
+platforms: [.iOS("27.0"), .macOS("27.0")]
 ```
 
-#### JWT parts
+SwiftPM names a package by the last part of its URL, so the `package:` name changes. A target that takes the product by the name `"JWTDecode"` alone changes to `.product(…)` as above.
 
-| Part               | Property        |
-|:-------------------|:----------------|
-| Header dictionary  | `jwt.header`    |
-| Claims in JWT body | `jwt.body`      |
-| JWT signature      | `jwt.signature` |
+Where another dependency still takes the original, a SwiftPM mirror cannot put this fork in its place until rule.codes' packages have version tags.
 
-#### Registered claims
+It builds on Linux too, where the original does not.
 
-| Claim                   | Property         |
-|:------------------------|:-----------------|
-| **aud** Audience        | `jwt.audience`   |
-| **sub** Subject         | `jwt.subject`    |
-| **jti** JWT ID          | `jwt.identifier` |
-| **iss** Issuer          | `jwt.issuer`     |
-| **nbf** Not Before      | `jwt.notBefore`  |
-| **iat** Issued At       | `jwt.issuedAt`   |
-| **exp** Expiration Time | `jwt.expiresAt`  |
+## What differs from JWTDecode.swift 4.1.0
 
-#### Custom claims
+- A header or claims in base64 with padding, or in the ordinary alphabet with `+` and `/`, is refused: RFC 7515, section 2, writes them in base64url without padding. The original reads both.
+- JSON with a comma after its last member is refused (RFC 8259), and so is JSON in UTF-16 (RFC 8259, section 8.1). The original's reader, Foundation's, reads both.
 
-You can retrieve a custom claim through a subscript and then attempt to convert the value to a specific type.
+## Tests
 
-```swift
-if let email = jwt["email"].string {
-    print("Email is \(email)")
-}
-```
+The original's tests are in `JWTDecodeTests`, with their expectations unchanged. Two lines only make them compile with Swift 6.4: `@retroactive` is gone from a conformance in `JWTDecodeSpec.swift`, and `JWTHelper.swift` stops with `fatalError` where Linux has no `NSException`.
 
-The supported conversions are:
+## License
 
-```swift
-var string: String?
-var boolean: Bool?
-var integer: Int?
-var double: Double?
-var date: Date?
-var array: [String]?
-var data: Data?
-```
-
-You can also decode complex claims directly to `Decodable` types:
-
-```swift
-struct Address: Decodable {
-    let street: String
-    let city: String
-}
-
-// Decode a custom claim
-let address = try jwt["address"].decode(Address.self)
-
-// With custom decoder configuration
-struct User: Decodable {
-    let firstName: String
-    let lastName: String
-}
-
-let decoder = JSONDecoder()
-decoder.keyDecodingStrategy = .convertFromSnakeCase
-let user = try jwt["user_info"].decode(User.self, using: decoder)
-```
-
-You can easily add a convenience accessor for a custom claim in an extension.
-
-```swift
-extension JWT {
-    var myClaim: String? {
-        return self["my_claim"].string
-    }
-}
-```
-
-#### Error handling
-
-If the JWT is malformed the `decode(jwt:)` function will throw a `JWTDecodeError`.
-
-```swift
-catch let error as JWTDecodeError {
-    print(error)
-}
-```
-
-## Support Policy
-
-This Policy defines the extent of the support for Xcode, Swift, and platform (iOS, macOS, tvOS, and watchOS) versions in JWTDecode.swift.
-
-### Xcode
-
-The only supported versions of Xcode are those that can be currently used to submit apps to the App Store. Once a Xcode version becomes unsupported, dropping it from JWTDecode.swift **will not be considered a breaking change**, and will be done in a **minor** release.
-
-### Swift
-
-The minimum supported Swift minor version is the one released with the oldest-supported Xcode version. Once a Swift minor becomes unsupported, dropping it from JWTDecode.swift **will not be considered a breaking change**, and will be done in a **minor** release.
-
-### Platforms
-
-We support only the last four major versions of any platform, including the current major version.
-
-Once a platform version becomes unsupported, dropping it from JWTDecode.swift **will not be considered a breaking change**, and will be done in a **minor** release. For example, iOS 17 will cease to be supported when iOS 28 gets released, and JWTDecode.swift will be able to drop it in a minor release.
-
-In the case of macOS, the yearly named releases are considered a major platform version for the purposes of this Policy, regardless of the actual version numbers.
-
-## Feedback
-
-### Contributing
-
-We appreciate feedback and contribution to this repo! Before you get started, please see the following:
-
-- [Auth0's general contribution guidelines](https://github.com/auth0/open-source-template/blob/master/GENERAL-CONTRIBUTING.md)
-- [Auth0's code of conduct guidelines](https://github.com/auth0/open-source-template/blob/master/CODE-OF-CONDUCT.md)
-- [JWTDecode.swift's contribution guide](CONTRIBUTING.md)
-
-### Raise an issue
-
-To provide feedback or report a bug, please [raise an issue on our issue tracker](https://github.com/auth0/JWTDecode.swift/issues).
-
-### Vulnerability reporting
-
-Please do not report security vulnerabilities on the public GitHub issue tracker. The [Responsible Disclosure Program](https://auth0.com/responsible-disclosure-policy) details the procedure for disclosing security issues.
-
----
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://cdn.auth0.com/website/sdks/logos/auth0_light_mode.png" width="150">
-    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.auth0.com/website/sdks/logos/auth0_dark_mode.png" width="150">
-    <img alt="Auth0 Logo" src="https://cdn.auth0.com/website/sdks/logos/auth0_light_mode.png" width="150">
-  </picture>
-</p>
-
-<p align="center">Auth0 is an easy to implement, adaptable authentication and authorization platform. To learn more checkout <a href="https://auth0.com/why-auth0">Why Auth0?</a></p>
-
-<p align="center">This project is licensed under the MIT license. See the <a href="./LICENSE"> LICENSE</a> file for more info.</p>
+This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests and code of JWTDecode.swift are Auth0's, under the MIT licence in `LICENSE-MIT`.
