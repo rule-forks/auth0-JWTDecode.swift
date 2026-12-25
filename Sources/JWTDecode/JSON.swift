@@ -3,25 +3,35 @@ internal import Foundation
 internal import IETF_RFC_8259
 
 extension IETF.RFC.`8259`.Object {
-    var foundation: [String: any Sendable] {
+    var foundation: [String: any Sendable]? {
         var members: [String: any Sendable] = .init(minimumCapacity: self.count)
         for (name, value) in self {
-            members[name] = value.foundation
+            guard let value = value.foundation, members.updateValue(value, forKey: name) == nil else { return nil }
         }
         return members
     }
 }
 
 extension IETF.RFC.`8259`.Value {
-    var foundation: any Sendable {
+    var foundation: (any Sendable)? {
         switch self {
         case .null: NSNull()
         case .bool(let bool): NSNumber(value: bool)
         case .number(let number): number.foundation
         case .string(let string): string
-        case .array(let array): array.map(\.foundation)
+        case .array(let array): Self.foundation(of: array)
         case .object(let object): object.foundation
         }
+    }
+
+    private static func foundation(of array: some Swift.Collection<Self>) -> [any Sendable]? {
+        var elements: [any Sendable] = []
+        elements.reserveCapacity(array.count)
+        for value in array {
+            guard let element = value.foundation else { return nil }
+            elements.append(element)
+        }
+        return elements
     }
 
     init?(foundation value: Any) {

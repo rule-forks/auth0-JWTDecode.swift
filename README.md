@@ -48,6 +48,7 @@ It builds on Linux too, where the original does not.
 - input `a character outside base64`: a space, a line break or any other such character in a header or claims is refused here (RFC 7515, section 2). The original leaves it out and reads the rest.
 - input `a comma after the last member`: refused here (RFC 8259). The original reads it.
 - input `a byte-order mark that starts a string`: kept here, as the first character of the string (RFC 8259). The original drops it.
+- input `a name written twice`: a header or claims in which an object writes a name twice are refused here (RFC 7515, section 4, and RFC 7519, section 4: refuse them or take the last one). The original reads them, and takes the first one on Apple platforms and the last one on Linux.
 - input `another message`: where both packages refuse a token, one can say that a part is no base64url and the other that it holds no JSON.
 
 ## Tests

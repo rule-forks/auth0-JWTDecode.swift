@@ -9,6 +9,7 @@ extension Token {
         ("UTF-16 or UTF-32", { $0.changingBytes(inUTF8) }),
         ("a comma after the last member", { $0.changingText(withoutTrailingCommas) }),
         ("a byte-order mark that starts a string", { $0.changingText { $0.replacingOccurrences(of: "\"\u{FEFF}", with: "\"", options: .literal) } }),
+        ("a name written twice", { $0.changingText(withoutRepeatedNames) }),
     ]
 
     private static let alphabet = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_+/=".unicodeScalars)
@@ -60,6 +61,66 @@ extension Token {
             kept.append(scalar)
         }
         return String(String.UnicodeScalarView(kept))
+    }
+
+    /// The JSON with, of the members of an object that share a name, the last one alone.
+    private static func withoutRepeatedNames(_ json: String) -> String {
+        let scalars = Array(json.unicodeScalars)
+        var index = 0
+
+        /// Reads up to the bracket that closes, and gives what stands between its commas.
+        func items() -> (items: [String], closing: String) {
+            var found: [String] = []
+            var item = String.UnicodeScalarView()
+            while index < scalars.count {
+                let scalar = scalars[index]
+                index += 1
+                switch scalar {
+                case "\"":
+                    item.append(scalar)
+                    var escaped = false
+                    while index < scalars.count {
+                        let next = scalars[index]
+                        index += 1
+                        item.append(next)
+                        if next == "\"", !escaped { break }
+                        escaped = !escaped && next == "\\"
+                    }
+
+                case "{", "[":
+                    let inner = items()
+                    let kept = scalar == "{" ? lastOfEachName(inner.items) : inner.items
+                    item.append(scalar)
+                    item.append(contentsOf: kept.joined(separator: ",").unicodeScalars)
+                    item.append(contentsOf: inner.closing.unicodeScalars)
+
+                case "}", "]":
+                    return (found + [String(item)], String(scalar))
+
+                case ",":
+                    found.append(String(item))
+                    item = .init()
+
+                default:
+                    item.append(scalar)
+                }
+            }
+            return (found + [String(item)], "")
+        }
+
+        let top = items()
+        return top.items.joined(separator: ",") + top.closing
+    }
+
+    private static func lastOfEachName(_ members: [String]) -> [String] {
+        var seen: Set<String> = []
+        return members.reversed().filter { name(of: $0).map { seen.insert($0).inserted } ?? true }.reversed()
+    }
+
+    private static func name(of member: String) -> String? {
+        guard let colon = member.range(of: "\":", options: .literal) else { return nil }
+        let written = Data((member[..<colon.lowerBound] + "\"").utf8)
+        return (try? JSONSerialization.jsonObject(with: written, options: .fragmentsAllowed)) as? String
     }
 
     private static func inUTF8(_ bytes: Data) -> Data {
