@@ -45,7 +45,7 @@ It builds on Linux too, where the original does not.
 
 ## Tests
 
-The original's tests are in `JWTDecodeTests`, with their expectations unchanged. Two lines only make them compile with Swift 6.4: `@retroactive` is gone from a conformance in `JWTDecodeSpec.swift`, and `JWTHelper.swift` stops with `fatalError` where Linux has no `NSException`.
+The original's tests are in `JWTDecodeTests`, with their expectations unchanged, and compile in the Swift 5 language mode, as in the original. Two places differ: `@retroactive`, which Swift ignores inside one package, is gone from a conformance in `JWTDecodeSpec.swift`, and `JWTHelper.swift` stops with `fatalError` where Linux has no `NSException`.
 
 ## License
 

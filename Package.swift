@@ -33,12 +33,13 @@ let package = Package(
         .testTarget(
             name: "JWTDecode.swiftTests",
             dependencies: [
-                "JWTDecode",
+                .target(name: "JWTDecode"),
                 .product(name: "Quick", package: "Quick"),
                 .product(name: "Nimble", package: "Nimble"),
             ],
             path: "JWTDecodeTests",
-            exclude: ["Info.plist", "JWTDecode-visionOS.xctestplan"]
+            exclude: ["Info.plist", "JWTDecode-visionOS.xctestplan"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ],
     swiftLanguageModes: [.v6]
