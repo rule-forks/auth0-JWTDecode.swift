@@ -65,8 +65,13 @@ extension IETF.RFC.`8259`.Value {
         }
         switch unsafe String(cString: number.objCType) {
         case "f", "d":
-            guard let value = IETF.RFC.`8259`.Number(number.doubleValue) else { return nil }
-            self = .number(value)
+            // Spelled as the original's writer, Foundation's, spells it: `1.0` as `1`, and a decimal number
+            // with all its digits.
+            guard number.doubleValue.isFinite,
+                let text = try? JSONSerialization.data(withJSONObject: number, options: .fragmentsAllowed),
+                let value = try? IETF.RFC.`8259`.Decode.parse(text.map { Byte($0) })
+            else { return nil }
+            self = value
 
         case "Q":
             self = .number(.init(number.uint64Value))
@@ -86,14 +91,14 @@ extension IETF.RFC.`8259`.Number {
         switch self.parsed {
         case .integer(let value): NSNumber(value: value)
         case .unsigned(let value): NSNumber(value: value)
-        case .float(let value): self.decimal ?? NSNumber(value: value)
+        case .float(let value): self.read ?? NSNumber(value: value)
         }
     }
 
-    /// A whole number too large for 64 bits, held as written, or `nil` for any other number.
-    private var decimal: NSNumber? {
-        let text = self.original.string
-        guard !text.contains(where: { $0 == "." || $0 == "e" || $0 == "E" }) else { return nil }
-        return NSDecimalNumber(string: text)
+    /// A number that is no 64-bit integer, as the original's reader, Foundation's, holds it: with a point, an
+    /// exponent or more digits, what a caller's cast of it answers depends on that representation.
+    private var read: NSNumber? {
+        let text = Data(self.original.string.utf8)
+        return (try? JSONSerialization.jsonObject(with: text, options: .fragmentsAllowed)) as? NSNumber
     }
 }

@@ -41,6 +41,12 @@ let package = Package(
             exclude: ["Info.plist", "JWTDecode-visionOS.xctestplan"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .testTarget(
+            name: "JWTDecode Fork Tests",
+            dependencies: [
+                .target(name: "JWTDecode")
+            ]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

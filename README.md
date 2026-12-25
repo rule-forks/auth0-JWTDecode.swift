@@ -6,7 +6,7 @@ A fork of `auth0/JWTDecode.swift`. Not affiliated with `auth0`.
 
 The API of [JWTDecode.swift](https://github.com/auth0/JWTDecode.swift) 4.1.0, over rule.codes' readers of base64url and JSON.
 
-It is in preparation: the test that gives it and the original the same input is not written yet, and the original's tests are not yet checked against it on each push.
+Each push runs the original's tests against it, compares the public API, and gives both packages the same tokens.
 
 As with the original, a token is decoded and not verified: nothing here checks its signature.
 
@@ -40,10 +40,19 @@ It builds on Linux too, where the original does not.
 
 ## What differs from JWTDecode.swift 4.1.0
 
-- A header or claims in base64 with padding, or in the ordinary alphabet with `+` and `/`, is refused: RFC 7515, section 2, writes them in base64url without padding. The original reads both.
-- JSON with a comma after its last member is refused (RFC 8259), and so is JSON in UTF-16 (RFC 8259, section 8.1). The original's reader, Foundation's, reads both.
+`rule codes fork input` gives both packages the same tokens, made from a seed by `Tests/Same Input`, and finds these differences and no other. In each the original reads what a standard does not allow, or reads a string otherwise than the token holds it.
+
+- input `UTF-16 or UTF-32`: refused here: a header and claims are UTF-8 (RFC 8259, section 8.1). The original's reader, Foundation's, reads both.
+- input `base64 padding`: refused here: RFC 7515, section 2, writes base64url without padding.
+- input `the ordinary base64 alphabet`: `+` and `/` are refused here, for the same reason. The original reads them.
+- input `a character outside base64`: a space, a line break or any other such character in a header or claims is refused here (RFC 7515, section 2). The original leaves it out and reads the rest.
+- input `a comma after the last member`: refused here (RFC 8259). The original reads it.
+- input `a byte-order mark that starts a string`: kept here, as the first character of the string (RFC 8259). The original drops it.
+- input `another message`: where both packages refuse a token, one can say that a part is no base64url and the other that it holds no JSON.
 
 ## Tests
+
+`Tests/JWTDecode Fork Tests` are this package's own. `Tests/Same Input` is the program that `rule codes fork input` builds over the original and over this package.
 
 The original's tests are in `JWTDecodeTests`, with their expectations unchanged, and compile in the Swift 5 language mode, as in the original. Two places differ: `@retroactive`, which Swift ignores inside one package, is gone from a conformance in `JWTDecodeSpec.swift`, and `JWTHelper.swift` stops with `fatalError` where Linux has no `NSException`.
 

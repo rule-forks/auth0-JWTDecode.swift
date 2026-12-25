@@ -1,0 +1,14 @@
+diff --git a/JWTDecode/JWTDecode.swift b/JWTDecode/JWTDecode.swift
+index e9aceee..75eaec9 100644
+--- a/JWTDecode/JWTDecode.swift
++++ b/JWTDecode/JWTDecode.swift
+@@ -91,7 +91,8 @@ public struct Claim: Sendable {
+         // So, to find out if the deserialized claim value is really a CFBoolean or not, we need to bypass its NSNumber
+         // wrapper and check its Core Foundation type directly. We do so by comparing its Core Foundation type ID to
+         // that of CFBoolean.
+-        if let value = self.value as CFTypeRef?, CFGetTypeID(value) == CFBooleanGetTypeID() {
++        // Linux has no `CFTypeRef`. Its Foundation holds a boolean as its only `char` number.
++        if let value = self.value as? NSNumber, String(cString: value.objCType) == "c" {
+             return self.value as? Bool
+         }
+         return nil
