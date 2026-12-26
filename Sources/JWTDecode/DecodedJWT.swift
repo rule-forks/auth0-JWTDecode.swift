@@ -49,7 +49,7 @@ private func decodeJWTPart(_ value: String) throws -> [String: any Sendable] {
     let marked = bytes.prefix(3).map(\.underlying) == [0xEF, 0xBB, 0xBF]
     let text = marked ? [Byte](bytes.dropFirst(3)) : bytes
 
-    guard let json = try? IETF.RFC.`8259`.Decode.parse(text.span, limit: .init(UInt(foundationNesting))), let object = json.object?.foundation else {
+    guard let json = try? IETF.RFC.`8259`.Decode.parse(text.span, limit: .init(UInt(foundationNesting))), json.object != nil, let object = json.foundation as? [String: any Sendable] else {
         throw JWTDecodeError.invalidJSON(value)
     }
 

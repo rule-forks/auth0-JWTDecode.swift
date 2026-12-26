@@ -23,6 +23,12 @@ struct `Nesting` {
     }
 
     @Test
+    func `the deepest claim is written again`() throws {
+        let claim = try decode(jwt: Self.token(levels: Self.deepest)).claim(name: "a")
+        #expect(claim.data?.count == 2 * (Self.deepest - 1))
+    }
+
+    @Test
     func `one level deeper is refused`() {
         #expect(throws: JWTDecodeError.self) { try decode(jwt: Self.token(levels: Self.deepest + 1)) }
     }

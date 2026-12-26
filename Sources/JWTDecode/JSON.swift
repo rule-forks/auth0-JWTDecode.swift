@@ -2,64 +2,151 @@ internal import Byte
 internal import Foundation
 internal import IETF_RFC_8259
 
-extension IETF.RFC.`8259`.Object {
-    var foundation: [String: any Sendable]? {
-        var members: [String: any Sendable] = .init(minimumCapacity: self.count)
-        for (name, value) in self {
-            guard let value = value.foundation, members.updateValue(value, forKey: name) == nil else { return nil }
+private struct Reading {
+    let names: [String]?
+    let values: [IETF.RFC.`8259`.Value]
+    var converted: [any Sendable] = []
+
+    var next: IETF.RFC.`8259`.Value? {
+        // A bare `nil` would be the JSON value null.
+        converted.count < values.count ? values[converted.count] : .none
+    }
+
+    var foundation: (any Sendable)? {
+        guard let names else { return converted }
+        var members: [String: any Sendable] = .init(minimumCapacity: names.count)
+        for (name, value) in zip(names, converted) {
+            guard members.updateValue(value, forKey: name) == nil else { return nil }
         }
         return members
     }
 }
 
-extension IETF.RFC.`8259`.Value {
-    var foundation: (any Sendable)? {
-        switch self {
-        case .null: NSNull()
-        case .bool(let bool): NSNumber(value: bool)
-        case .number(let number): number.foundation
-        case .string(let string): string
-        case .array(let array): Self.foundation(of: array)
-        case .object(let object): object.foundation
-        }
+private struct Writing {
+    let names: [String]?
+    let values: [Any]
+    var converted: [IETF.RFC.`8259`.Value] = []
+
+    var next: Any? {
+        converted.count < values.count ? values[converted.count] : nil
     }
 
-    private static func foundation(of array: some Swift.Collection<Self>) -> [any Sendable]? {
-        var elements: [any Sendable] = []
-        elements.reserveCapacity(array.count)
-        for value in array {
-            guard let element = value.foundation else { return nil }
-            elements.append(element)
+    var value: IETF.RFC.`8259`.Value {
+        guard let names else { return .array(.init(converted)) }
+        return .object(.init(zip(names, converted).map { (key: $0, value: $1) }))
+    }
+}
+
+extension IETF.RFC.`8259`.Value {
+    var foundation: (any Sendable)? {
+        var open: [Reading] = []
+        var value = self
+        while true {
+            var done: any Sendable
+            switch value {
+            case .null: done = NSNull()
+
+            case .bool(let bool): done = NSNumber(value: bool)
+
+            case .number(let number): done = number.foundation
+
+            case .string(let string): done = string
+
+            case .array(let array):
+                let reading = Reading(names: nil, values: .init(array))
+                if let first = reading.next {
+                    open.append(reading)
+                    value = first
+                    continue
+                }
+                done = reading.converted
+
+            case .object(let object):
+                var names: [String] = []
+                var values: [Self] = []
+                for (name, member) in object {
+                    names.append(name)
+                    values.append(member)
+                }
+                let reading = Reading(names: names, values: values)
+                if let first = reading.next {
+                    open.append(reading)
+                    value = first
+                    continue
+                }
+                done = [String: any Sendable]()
+            }
+            while true {
+                guard var reading = open.popLast() else { return done }
+                reading.converted.append(done)
+                if let next = reading.next {
+                    open.append(reading)
+                    value = next
+                    break
+                }
+                guard let closed = reading.foundation else { return nil }
+                done = closed
+            }
         }
-        return elements
     }
 
     init?(foundation value: Any) {
-        switch value {
-        case is NSNull:
-            self = .null
+        var open: [Writing] = []
+        var value = value
+        while true {
+            var done: Self
+            // Arrays and objects first: asking a nested one whether it is `NSNull` copies all of it.
+            switch value {
+            case let array as [Any]:
+                let writing = Writing(names: nil, values: array)
+                if let first = writing.next {
+                    open.append(writing)
+                    value = first
+                    continue
+                }
+                done = writing.value
 
-        case let string as String:
-            self = .string(string)
+            case let object as [String: Any]:
+                var names: [String] = []
+                var values: [Any] = []
+                for (name, member) in object {
+                    names.append(name)
+                    values.append(member)
+                }
+                let writing = Writing(names: names, values: values)
+                if let first = writing.next {
+                    open.append(writing)
+                    value = first
+                    continue
+                }
+                done = writing.value
 
-        case let array as [Any]:
-            let elements = array.compactMap { Self(foundation: $0) }
-            guard elements.count == array.count else { return nil }
-            self = .array(.init(elements))
+            case is NSNull:
+                done = .null
 
-        case let object as [String: Any]:
-            var members: [(key: String, value: Self)] = []
-            for (name, value) in object {
-                guard let value = Self(foundation: value) else { return nil }
-                members.append((key: name, value: value))
+            case let string as String:
+                done = .string(string)
+
+            case let number as NSNumber:
+                guard let converted = Self(number: number) else { return nil }
+                done = converted
+
+            default:
+                return nil
             }
-            self = .object(.init(members))
-
-        case let number as NSNumber:
-            self.init(number: number)
-
-        default:
-            return nil
+            while true {
+                guard var writing = open.popLast() else {
+                    self = done
+                    return
+                }
+                writing.converted.append(done)
+                if let next = writing.next {
+                    open.append(writing)
+                    value = next
+                    break
+                }
+                done = writing.value
+            }
         }
     }
 
