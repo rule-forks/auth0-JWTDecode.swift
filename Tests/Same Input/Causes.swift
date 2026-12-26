@@ -6,7 +6,7 @@ extension Token {
         ("base64 padding", { $0.changingParts { String($0.reversed().drop { $0 == "=" }.reversed()) } }),
         ("the ordinary base64 alphabet", { $0.changingParts { String($0.map { $0 == "+" ? "-" : $0 == "/" ? "_" : $0 }) } }),
         ("a character outside base64", { $0.changingParts { String(String.UnicodeScalarView($0.unicodeScalars.filter(alphabet.contains))) } }),
-        ("UTF-16 or UTF-32", { $0.changingBytes(inUTF8) }),
+        ("bytes that are not UTF-8", { $0.changingBytes { Data(String(decoding: inUTF8($0), as: UTF8.self).utf8) } }),
         ("a comma after the last member", { $0.changingText(withoutTrailingCommas) }),
         ("a byte-order mark that starts a string", { $0.changingText { $0.replacingOccurrences(of: "\"\u{FEFF}", with: "\"", options: .literal) } }),
         ("a name written twice", { $0.changingText(withoutRepeatedNames) }),

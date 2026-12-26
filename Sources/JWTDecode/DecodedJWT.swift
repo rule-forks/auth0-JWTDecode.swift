@@ -34,6 +34,12 @@ public struct Claim: Sendable {
 
 }
 
+#if canImport(Darwin)
+    private let foundationNesting = 513
+#else
+    private let foundationNesting = 512
+#endif
+
 private func decodeJWTPart(_ value: String) throws -> [String: any Sendable] {
     let strictness = IETF.RFC.`4648`.Strictness(rejectWhitespace: true, rejectNonzeroTrailingBits: false)
     guard let bytes = IETF.RFC.`4648`.Base64.URL.decode(value, strictness: strictness, padding: .omitted) else {
@@ -43,7 +49,7 @@ private func decodeJWTPart(_ value: String) throws -> [String: any Sendable] {
     let marked = bytes.prefix(3).map(\.underlying) == [0xEF, 0xBB, 0xBF]
     let text = marked ? [Byte](bytes.dropFirst(3)) : bytes
 
-    guard let json = try? IETF.RFC.`8259`.Decode.parse(text), let object = json.object?.foundation else {
+    guard let json = try? IETF.RFC.`8259`.Decode.parse(text.span, limit: .init(UInt(foundationNesting))), let object = json.object?.foundation else {
         throw JWTDecodeError.invalidJSON(value)
     }
 

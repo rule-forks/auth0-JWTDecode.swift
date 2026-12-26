@@ -42,7 +42,7 @@ It builds on Linux too, where the original does not.
 
 `rule codes fork input` gives both packages the same tokens, made from a seed by `Tests/Same Input`, and finds these differences and no other. In each the original reads what a standard does not allow, or reads a string otherwise than the token holds it.
 
-- input `UTF-16 or UTF-32`: refused here: a header and claims are UTF-8 (RFC 8259, section 8.1). The original's reader, Foundation's, reads both.
+- input `bytes that are not UTF-8`: refused here: a header and claims are UTF-8 (RFC 8259, section 8.1, and RFC 7515, section 5.2). The original's reader, Foundation's, reads UTF-16 and UTF-32, and on Apple platforms some bytes that no encoding allows.
 - input `base64 padding`: refused here: RFC 7515, section 2, writes base64url without padding.
 - input `the ordinary base64 alphabet`: `+` and `/` are refused here, for the same reason. The original reads them.
 - input `a character outside base64`: a space, a line break or any other such character in a header or claims is refused here (RFC 7515, section 2). The original leaves it out and reads the rest.
